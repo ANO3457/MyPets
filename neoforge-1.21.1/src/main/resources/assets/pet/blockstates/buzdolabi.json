@@ -1,0 +1,100 @@
+{
+  "variants": {
+    "facing=north,open=false,part=single": {
+      "model": "pet:block/buzdolabi_single_body",
+      "y": 0
+    },
+    "facing=north,open=true,part=single": {
+      "model": "pet:block/buzdolabi_single_body",
+      "y": 0
+    },
+    "facing=north,open=false,part=lower": {
+      "model": "pet:block/buzdolabi_lower_body",
+      "y": 0
+    },
+    "facing=north,open=true,part=lower": {
+      "model": "pet:block/buzdolabi_lower_body",
+      "y": 0
+    },
+    "facing=north,open=false,part=upper": {
+      "model": "pet:block/buzdolabi_upper_body",
+      "y": 0
+    },
+    "facing=north,open=true,part=upper": {
+      "model": "pet:block/buzdolabi_upper_body",
+      "y": 0
+    },
+    "facing=east,open=false,part=single": {
+      "model": "pet:block/buzdolabi_single_body",
+      "y": 90
+    },
+    "facing=east,open=true,part=single": {
+      "model": "pet:block/buzdolabi_single_body",
+      "y": 90
+    },
+    "facing=east,open=false,part=lower": {
+      "model": "pet:block/buzdolabi_lower_body",
+      "y": 90
+    },
+    "facing=east,open=true,part=lower": {
+      "model": "pet:block/buzdolabi_lower_body",
+      "y": 90
+    },
+    "facing=east,open=false,part=upper": {
+      "model": "pet:block/buzdolabi_upper_body",
+      "y": 90
+    },
+    "facing=east,open=true,part=upper": {
+      "model": "pet:block/buzdolabi_upper_body",
+      "y": 90
+    },
+    "facing=south,open=false,part=single": {
+      "model": "pet:block/buzdolabi_single_body",
+      "y": 180
+    },
+    "facing=south,open=true,part=single": {
+      "model": "pet:block/buzdolabi_single_body",
+      "y": 180
+    },
+    "facing=south,open=false,part=lower": {
+      "model": "pet:block/buzdolabi_lower_body",
+      "y": 180
+    },
+    "facing=south,open=true,part=lower": {
+      "model": "pet:block/buzdolabi_lower_body",
+      "y": 180
+    },
+    "facing=south,open=false,part=upper": {
+      "model": "pet:block/buzdolabi_upper_body",
+      "y": 180
+    },
+    "facing=south,open=true,part=upper": {
+      "model": "pet:block/buzdolabi_upper_body",
+      "y": 180
+    },
+    "facing=west,open=false,part=single": {
+      "model": "pet:block/buzdolabi_single_body",
+      "y": 270
+    },
+    "facing=west,open=true,part=single": {
+      "model": "pet:block/buzdolabi_single_body",
+      "y": 270
+    },
+    "facing=west,open=false,part=lower": {
+      "model": "pet:block/buzdolabi_lower_body",
+      "y": 270
+    },
+    "facing=west,open=true,part=lower": {
+      "model": "pet:block/buzdolabi_lower_body",
+      "y": 270
+    },
+    "facing=west,open=false,part=upper": {
+      "model": "pet:block/buzdolabi_upper_body",
+      "y": 270
+    },
+    "facing=west,open=true,part=upper": {
+      "model": "pet:block/buzdolabi_upper_body",
+      "y": 270
+    }
+  }
+}

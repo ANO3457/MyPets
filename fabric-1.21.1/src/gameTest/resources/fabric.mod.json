@@ -1,0 +1,49 @@
+{
+  "schemaVersion": 1,
+  "id": "sinek_chest_tests",
+  "version": "1.0.0",
+  "name": "Sinek isolated chest tests",
+  "environment": "server",
+  "entrypoints": {
+    "main": [
+      "com.mayk.sinek.CompatibilityFixtures",
+      "com.mayk.sinek.GenerationSmoke"
+    ],
+    "fabric-gametest": [
+      "com.mayk.sinek.BuilderGameTests",
+      "com.mayk.sinek.BlueprintManagementGameTests",
+      "com.mayk.sinek.StoneWandGameTests",
+      "com.mayk.sinek.BuilderRouteGameTests",
+      "com.mayk.sinek.ChestGameTests",
+      "com.mayk.sinek.AreaOnlyGameTests",
+      "com.mayk.sinek.FoodBasketCountGameTests",
+      "com.mayk.sinek.FridgeGameTests",
+      "com.mayk.sinek.PetSpawnGameTests",
+      "com.mayk.sinek.FarmerFollowGameTests",
+      "com.mayk.sinek.CraftingGameTests",
+      "com.mayk.sinek.MasteryGameTests",
+      "com.mayk.sinek.KeeperGameTests",
+      "com.mayk.sinek.RosterGameTests",
+      "com.mayk.sinek.MinerSafetyGameTests",
+      "com.mayk.sinek.BalanceGameTests",
+      "com.mayk.sinek.KeeperLootGameTests",
+      "com.mayk.sinek.CaretakerBatchGameTests",
+      "com.mayk.sinek.Feature1174GameTests",
+      "com.mayk.sinek.MinerReturnGameTests",
+      "com.mayk.sinek.FruitBushGameTests",
+      "com.mayk.sinek.BWGCompatibilityGameTests",
+      "com.mayk.sinek.AlchemyTravelGameTests",
+      "com.mayk.sinek.CourierTravelGameTests",
+      "com.mayk.sinek.WorkerObstacleGameTests",
+      "com.mayk.sinek.WoodOverlapGameTests",
+      "com.mayk.sinek.WoodSaplingGameTests",
+      "com.mayk.sinek.StorageGameTests",
+      "com.mayk.sinek.MiningCoverageGameTests",
+      "com.mayk.sinek.CopierGameTests"
+    ]
+  },
+  "depends": {
+    "pet": "*",
+    "fabric-api": "*"
+  }
+}

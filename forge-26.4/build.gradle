@@ -1,0 +1,78 @@
+plugins {
+    id 'java'
+    id 'net.minecraftforge.gradle' version '[7.0.17,8)'
+}
+
+group = 'com.mayk.sinek'
+version = mod_version
+base.archivesName = 'mypets'
+java.toolchain.languageVersion = JavaLanguageVersion.of(25)
+
+// Game tests are compiled into the mod only for test runs (-PwithGameTests); release jars never contain them.
+if (project.hasProperty('withGameTests')) {
+    sourceSets.main.java.srcDir 'src/gameTest/java'
+    sourceSets.main.resources.srcDir 'src/gameTest/resources'
+} else {
+    sourceSets {
+        gameTest {
+            compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
+            runtimeClasspath += sourceSets.main.output + sourceSets.main.runtimeClasspath
+        }
+    }
+}
+
+minecraft {
+    runs {
+        configureEach {
+            workingDir = layout.projectDirectory.dir('run')
+            systemProperty 'forge.enabledGameTestNamespaces', 'pet'
+            // Dev runs load the mod from class folders, so the jar manifest's MixinConfigs is not seen there.
+            args '--mixin.config', 'sinek.mixins.json'
+        }
+        register('client')
+        register('server') { args '--nogui' }
+        register('gameTestServer') {
+            workingDir = layout.buildDirectory.dir('gametest-world')
+        }
+    }
+}
+
+repositories {
+    minecraft.mavenizer(it)
+    maven fg.forgeMaven
+    maven fg.minecraftLibsMaven
+    mavenCentral()
+}
+
+dependencies {
+    implementation minecraft.dependency('net.minecraftforge:forge:26.4-67.0.2')
+    annotationProcessor 'net.minecraftforge:eventbus-validator:7.0.6'
+}
+
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
+tasks.named('compileJava', JavaCompile) { options.compilerArgs += ['-Xmaxerrs', '5000'] }
+
+tasks.named('jar', Jar).configure {
+    from('LICENSE')
+    archiveClassifier = 'forge-26.4'
+    manifest.attributes('MixinConfigs': 'sinek.mixins.json')
+}
+
+tasks.named('processResources', ProcessResources).configure {
+    var replaceProperties = [mod_version: mod_version]
+    inputs.properties replaceProperties
+    filesMatching('META-INF/mods.toml') { expand replaceProperties }
+}
+
+// Same standalone check as the Forge 1.20.1 project: bootstraps vanilla and validates every pet job/data file.
+tasks.register('validatePetJobs', JavaExec) {
+    dependsOn tasks.named('testClasses')
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'com.mayk.sinek.PetJobRegression'
+    workingDir = projectDir
+    systemProperty 'mypets.projectDir', projectDir.absolutePath
+    javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(25) }
+}
+tasks.named('check') { dependsOn 'validatePetJobs' }
+// The regression suite is a main() program run by validatePetJobs, not a JUnit class.
+tasks.named('test', Test) { failOnNoDiscoveredTests = false }

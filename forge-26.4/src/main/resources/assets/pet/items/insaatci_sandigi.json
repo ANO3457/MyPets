@@ -1,0 +1,10 @@
+{
+  "model": {
+    "type": "minecraft:special",
+    "base": "pet:item/insaatci_sandigi",
+    "model": {
+      "type": "pet:work_chest",
+      "role": "insaatci_sandigi"
+    }
+  }
+}

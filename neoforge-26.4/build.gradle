@@ -1,0 +1,70 @@
+plugins {
+    id 'java'
+    id 'net.neoforged.moddev' version '2.0.150'
+}
+
+group = 'com.mayk.sinek'
+version = mod_version
+base.archivesName = 'mypets'
+java.toolchain.languageVersion = JavaLanguageVersion.of(25)
+
+sourceSets {
+    gameTest {
+        compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
+        runtimeClasspath += sourceSets.main.output + sourceSets.main.runtimeClasspath
+    }
+}
+
+neoForge {
+    version = '26.4.0.9-beta'
+    addModdingDependenciesTo sourceSets.test
+    runs {
+        client { client() }
+        server { server(); programArgument '--nogui' }
+        riftfruitTests {
+            type = 'gameTestServer'
+            sourceSet = sourceSets.gameTest
+            gameDirectory = project.file('build/riftfruit-test-world')
+            systemProperty 'neoforge.enabledGameTestNamespaces', 'pet'
+        }
+        releaseSmoke {
+            server()
+            gameDirectory = project.file('build/release-smoke')
+            programArgument '--nogui'
+            jvmArgument '-Xmx2G'
+        }
+    }
+    mods {
+        pet {
+            sourceSet sourceSets.main
+            sourceSet sourceSets.gameTest
+        }
+    }
+}
+
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
+
+// NeoForge 26.x reads mod feature flags from the running FML loader during Bootstrap,
+// so the regression runs inside MDG's JUnit launch (FML loaded, mod registered).
+neoForge.unitTest {
+    enable()
+    testedMod = neoForge.mods.pet
+}
+dependencies {
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.13.4'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+// The regression reads model and lang files by project-relative path.
+tasks.named('test', Test).configure { useJUnitPlatform(); systemProperty 'mypets.projectDir', projectDir.absolutePath }
+tasks.register('validatePetJobs') { dependsOn tasks.named('test') }
+
+tasks.named('jar', Jar).configure { from('LICENSE'); archiveClassifier = 'neoforge-26.4' }
+
+tasks.named('processResources', ProcessResources).configure {
+    var replaceProperties = [mod_version: mod_version]
+    inputs.properties replaceProperties
+    filesMatching('META-INF/neoforge.mods.toml') { expand replaceProperties }
+}
+
+tasks.named('compileJava', JavaCompile) { options.compilerArgs += ['-Xmaxerrs', '5000'] }
+

@@ -1,0 +1,10 @@
+{
+  "model": {
+    "type": "minecraft:special",
+    "base": "pet:item/simya_ciktisi",
+    "model": {
+      "type": "pet:work_chest",
+      "role": "simya_ciktisi"
+    }
+  }
+}

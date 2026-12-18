@@ -1,0 +1,6 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "pet:item/courier_spawn_egg"
+  }
+}

@@ -1,0 +1,44 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "pet:block/energy_shell",
+    "shell": "pet:block/energy_shell",
+    "copper": "pet:block/energy_copper",
+    "core": "pet:block/energy_core",
+    "port": "pet:block/energy_port"
+  },
+  "elements": [
+    {
+      "from": [
+        10.0,
+        9,
+        0.1
+      ],
+      "to": [
+        12.0,
+        10.5,
+        0.3
+      ],
+      "faces": {
+        "north": {
+          "texture": "#core"
+        },
+        "south": {
+          "texture": "#core"
+        },
+        "east": {
+          "texture": "#core"
+        },
+        "west": {
+          "texture": "#core"
+        },
+        "up": {
+          "texture": "#core"
+        },
+        "down": {
+          "texture": "#core"
+        }
+      }
+    }
+  ]
+}

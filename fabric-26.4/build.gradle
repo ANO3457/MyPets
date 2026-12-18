@@ -1,0 +1,241 @@
+plugins {
+	id 'net.fabricmc.fabric-loom' version "${loom_version}"
+	id 'maven-publish'
+}
+
+repositories {
+	// Add repositories to retrieve artifacts from in here.
+	// You should only use this when depending on other mods because
+	// Loom adds the essential maven repositories to download Minecraft and libraries from automatically.
+	// See https://docs.gradle.org/current/userguide/declaring_repositories.html
+	// for more information about repositories.
+}
+
+dependencies {
+	// To change the versions see the gradle.properties file
+	minecraft "com.mojang:minecraft:${project.minecraft_version}"
+	implementation "net.fabricmc:fabric-loader:${project.loader_version}"
+
+	// Fabric API. This is technically optional, but you probably want it anyway.
+	implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+    include implementation('teamreborn:energy:5.0.0')
+    // Optional real-mod compatibility gate. Never embedded in the released JAR.
+    if(project.hasProperty('farmersDelightTestJar')) localRuntime files(project.property('farmersDelightTestJar'))
+    if(project.hasProperty('farmersDelightTestDepsDir')) localRuntime fileTree(dir:project.property('farmersDelightTestDepsDir'),include:'*.jar')
+    if(project.hasProperty('naturalistTestModsDir')) localRuntime fileTree(dir:project.property('naturalistTestModsDir'),include:'*.jar')
+    if(project.hasProperty('vineryTestModsDir')) localRuntime fileTree(dir:project.property('vineryTestModsDir'),include:'*.jar')
+    if(project.hasProperty('createTestModsDir')) localRuntime fileTree(dir:project.property('createTestModsDir'),include:'*.jar')
+    if(project.hasProperty('powahTestModsDir')) localRuntime fileTree(dir:project.property('powahTestModsDir'),include:'*.jar')
+    if(project.hasProperty('indrevTestModsDir')) localRuntime fileTree(dir:project.property('indrevTestModsDir'),include:'*.jar')
+    if(project.hasProperty('ae2TestModsDir')) localRuntime fileTree(dir:project.property('ae2TestModsDir'),include:'*.jar')
+    if(project.hasProperty('bwgTestModsDir')) localRuntime fileTree(dir:project.property('bwgTestModsDir'),include:'*.jar')
+}
+
+processResources {
+	def version = project.version
+	inputs.property "version", version
+
+	filesMatching("fabric.mod.json") {
+		expand "version": version
+	}
+}
+
+tasks.withType(JavaCompile).configureEach {
+	it.options.encoding = 'UTF-8'
+	it.options.release = 25
+}
+
+tasks.register('validatePetJobs', JavaExec) {
+    dependsOn testClasses
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'com.mayk.sinek.PetJobRegression'
+    javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(25) }
+}
+check.dependsOn validatePetJobs
+
+// Isolated Fabric game tests exercise real world block replacement, drops and hoppers.
+sourceSets {
+    gameTest {
+        compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
+        runtimeClasspath += sourceSets.main.output + sourceSets.main.runtimeClasspath
+    }
+}
+loom {
+    mods {
+        pet { sourceSet sourceSets.main }
+        sinek_chest_tests { sourceSet sourceSets.gameTest }
+    }
+    runs {
+        releaseSmoke {
+            server()
+            runDir 'build/release-smoke'
+            vmArg '-Xmx2G'
+            programArg 'nogui'
+            ideConfigGenerated false
+        }
+        chestTests {
+            server()
+            source sourceSets.gameTest
+            runDir 'build/chest-test-world'
+            vmArg '-Dfabric-api.gametest'
+            vmArg "-Dfabric-api.gametest.report-file=${project.file('build/chest-game-tests.xml').absolutePath}"
+            ideConfigGenerated false
+        }
+        generationSmoke {
+            server()
+            source sourceSets.gameTest
+            runDir 'build/generation-smoke'
+            vmArg '-Dsinek.generation-smoke=true'
+            vmArg '-Xmx2G'
+            programArg 'nogui'
+            ideConfigGenerated false
+        }
+    }
+}
+// Saved ownership at reused test coordinates must not leak into another test run.
+def chestTestWorld = layout.buildDirectory.dir('chest-test-world/world').get().asFile
+assert chestTestWorld.canonicalPath.startsWith(layout.buildDirectory.get().asFile.canonicalPath + File.separator)
+tasks.register('resetChestTestWorld', Delete) { delete chestTestWorld }
+tasks.named('runChestTests') { dependsOn gameTestClasses, resetChestTestWorld }
+// Focused production-world checks for a single feature without running unrelated suites.
+def selectedGameTestSuite = providers.gradleProperty('gameTestSuite').orElse('all').get()
+def gameTestSuiteClasses = [partialClearance: 'PartialClearanceGameTests', chestExpansion: ['ChestExpansionGameTests', 'CreateObstacleGameTests'], createObstacles: ['CreateObstacleGameTests', 'ChestExpansionGameTests', 'FullChestGameTests', 'FullChestRegressionGameTests', 'WorkerTrafficGameTests'], fullChest: ['FullChestGameTests', 'FullChestRegressionGameTests'], indrev: 'IndrevCompatibilityGameTests', powahMining: 'PowahMiningGameTests', createMining: 'CreateMiningGameTests', keeperMixed: 'KeeperMixedObstacleGameTests', keeperOffline: 'KeeperOfflineGameTests', chestArt: 'ChestArtGameTests', keeperReview: 'KeeperGameTests', caveTraffic: ['CourierCaveGameTests', 'WorkerTrafficGameTests'], trafficReview: ['WorkerTrafficGameTests', 'CourierTravelGameTests', 'AlchemyTravelGameTests', 'KeeperGameTests', 'FoodBasketCountGameTests', 'MinerFoodGameTests'], traffic: 'WorkerTrafficGameTests', farmerSoil: 'FarmerSoilGameTests', minerReview: ['MinerReturnGameTests', 'MinerFoodGameTests', 'MinerSafetyGameTests', 'MiningCoverageGameTests', 'MinerCurrentGameTests'], assignmentBarn: ['AssignmentBarnGameTests', 'CaretakerBatchGameTests', 'AlchemyTravelGameTests', 'CourierTravelGameTests'], fridge: 'FridgeGameTests', basketCount: 'FoodBasketCountGameTests', areaOnly: 'AreaOnlyGameTests', features: 'Feature1174GameTests', loot: 'KeeperLootGameTests', caretaker: 'CaretakerBatchGameTests', miner: 'MinerReturnGameTests', grapes: 'FruitBushGameTests', bwg: 'BWGCompatibilityGameTests', alchemy: 'AlchemyTravelGameTests', courier: 'CourierTravelGameTests', obstacles: 'WorkerObstacleGameTests', wood: 'WoodOverlapGameTests', saplings: 'WoodSaplingGameTests', storage: 'StorageGameTests', coverage: 'MiningCoverageGameTests']
+gameTestSuiteClasses.put('depositReview', ['ChestDepositGameTests', 'FullChestGameTests', 'CreateObstacleGameTests', 'PartialClearanceGameTests'])
+gameTestSuiteClasses.put('energy', ['EnergyGameTests','EnergyLifecycleGameTests'])
+gameTestSuiteClasses.put('builder', ['BuilderGameTests'])
+gameTestSuiteClasses.put('builderRefinement', ['BuilderGameTests','BuilderRefinementGameTests','BuilderRouteGameTests'])
+gameTestSuiteClasses.put('builderDistant', ['BuilderDistantGameTests'])
+gameTestSuiteClasses.put('stoneGenerator', ['StoneGeneratorGameTests'])
+gameTestSuiteClasses.put('copier', ['CopierGameTests'])
+gameTestSuiteClasses.put('blueprintManagement', ['BlueprintManagementGameTests','CopierGameTests','CopierDetailGameTests'])
+gameTestSuiteClasses.put('copier1192', ['BlueprintManagementGameTests','CopierGameTests','CopierDetailGameTests','CopierMapGameTests','CopierOfflineGameTests'])
+gameTestSuiteClasses.put('copierOffline', ['CopierOfflineGameTests'])
+gameTestSuiteClasses.put('copierDetails', ['CopierDetailGameTests'])
+gameTestSuiteClasses.put('copierMap', ['CopierMapGameTests'])
+gameTestSuiteClasses.put('stoneGeneratorOffline', ['StoneGeneratorOfflineGameTests'])
+gameTestSuiteClasses.put('builderRoutes', ['BuilderRouteGameTests'])
+gameTestSuiteClasses.put('builderOffline', ['BuilderOfflineGameTests'])
+gameTestSuiteClasses.put('builderCreate', ['BuilderCreateGameTests','CreateObstacleGameTests'])
+gameTestSuiteClasses.put('builderReview', ['BuilderGameTests','BuilderRouteGameTests','EnergyGameTests','EnergyLifecycleGameTests','BalanceGameTests','AssignmentBarnGameTests','FoodBasketCountGameTests','CraftingGameTests'])
+gameTestSuiteClasses.put('balance', ['BalanceGameTests'])
+gameTestSuiteClasses.put('energyAe2', ['EnergyAe2GameTests'])
+gameTestSuiteClasses.put('energyOffline', ['EnergyOfflineGameTests'])
+gameTestSuiteClasses.put('energyPowah', ['EnergyPowahGameTests'])
+gameTestSuiteClasses.put('energyCompat', ['EnergyGameTests','EnergyLifecycleGameTests','EnergyAe2GameTests','EnergyPowahGameTests'])
+gameTestSuiteClasses.put('energyShared', ['BalanceGameTests','AssignmentBarnGameTests','FoodBasketCountGameTests','CraftingGameTests'])
+gameTestSuiteClasses.put('farmerOffline', ['FarmerOfflineGameTests', 'OfflineFoodRefillGameTests'])
+gameTestSuiteClasses.put('farmerRecovery', ['FarmerRecoveryGameTests', 'PetFoodRefillGameTests', 'FoodWaitRecoveryGameTests'])
+gameTestSuiteClasses.put('waterPost', ['FarmerWaterPostGameTests', 'TwoBasketBindingGameTests'])
+gameTestSuiteClasses.put('ae2WaterFarm', ['FarmerRecoveryGameTests'])
+gameTestSuiteClasses.put('waterPostReview', ['FarmerWaterPostGameTests', 'TwoBasketBindingGameTests', 'FarmerRecoveryGameTests', 'PartialClearanceGameTests', 'CreateObstacleGameTests', 'WorkerTrafficGameTests', 'MinerReturnGameTests', 'MinerFoodGameTests'])
+gameTestSuiteClasses.put('workerRecoveryReview', ['FarmerRecoveryGameTests', 'PetFoodRefillGameTests', 'FoodWaitRecoveryGameTests', 'FullChestGameTests', 'WorkerTrafficGameTests', 'ChestDepositGameTests', 'CreateObstacleGameTests', 'PartialClearanceGameTests', 'KeeperGameTests'])
+gameTestSuiteClasses.put('concentratedBottle', ['ConcentratedBottleGameTests'])
+gameTestSuiteClasses.put('riftfruit', ['RiftfruitGameTests'])
+
+if (selectedGameTestSuite != 'all' && selectedGameTestSuite != 'release11712' && selectedGameTestSuite != 'woodEfficiency' && gameTestSuiteClasses[selectedGameTestSuite] == null)
+    throw new GradleException('Unknown gameTestSuite')
+def selectedGameTestClass = gameTestSuiteClasses[selectedGameTestSuite]
+if(selectedGameTestSuite == 'createObstacles') selectedGameTestClass = selectedGameTestClass + ['PartialClearanceGameTests']
+if(selectedGameTestSuite == 'woodEfficiency') selectedGameTestClass = ['WoodEfficiencyGameTests', 'WoodOverlapGameTests', 'WoodSafetyGameTests', 'WoodSaplingGameTests']
+if(selectedGameTestSuite == 'release11712') selectedGameTestClass = ['FridgeGameTests', 'WoodOverlapGameTests', 'WoodSafetyGameTests', 'MinerFoodGameTests', 'MinerSafetyGameTests']
+if (selectedGameTestSuite == 'riftfruit') {
+    tasks.named('compileGameTestJava') { include '**/RiftfruitGameTests.java' }
+}
+if (selectedGameTestSuite == 'miner') {
+    tasks.named('compileGameTestJava') { include '**/MinerReturnGameTests.java', '**/GT.java' }
+}
+def originalGameTestManifest = project.file('src/gameTest/resources/fabric.mod.json')
+tasks.named('processGameTestResources') {
+    inputs.property('gameTestSuite', selectedGameTestSuite)
+    if (selectedGameTestSuite == 'miner') {
+        exclude 'data/minecraft/tags/block/mineable/pickaxe.json', 'data/pet/tags/item/tree_fruits.json'
+    }
+    if (selectedGameTestClass != null) doLast {
+            def file = destinationDir.toPath().resolve('fabric.mod.json').toFile()
+            def json = new groovy.json.JsonSlurper().parse(originalGameTestManifest)
+            if (selectedGameTestSuite in ['riftfruit', 'miner']) json.entrypoints.remove('main')
+            json.entrypoints['fabric-gametest'] = (selectedGameTestClass instanceof List ? selectedGameTestClass : [selectedGameTestClass]).collect { 'com.mayk.sinek.' + it }
+            file.setText(groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(json)), 'UTF-8')
+    }
+}
+def smokeWorld = layout.buildDirectory.dir('generation-smoke/world').get().asFile
+def smokeDirectory = layout.buildDirectory.dir('generation-smoke').get().asFile
+assert smokeWorld.canonicalPath.startsWith(layout.buildDirectory.get().asFile.canonicalPath + File.separator)
+tasks.register('resetGenerationSmokeWorld', Delete) { delete smokeWorld }
+tasks.register('prepareGenerationSmoke') {
+    dependsOn resetGenerationSmokeWorld
+    doLast {
+        def directory = smokeDirectory
+        directory.mkdirs()
+        new File(directory, 'eula.txt').text = 'eula=true\n'
+        new File(directory, 'server.properties').text = '''level-type=minecraft:normal
+level-seed=8675309
+level-name=world
+online-mode=false
+server-ip=127.0.0.1
+server-port=0
+view-distance=5
+simulation-distance=5
+max-tick-time=60000
+'''
+    }
+}
+tasks.named('runGenerationSmoke') { dependsOn gameTestClasses, prepareGenerationSmoke }
+// These regression checks use a standalone main instead of adding an external test framework.
+test { failOnNoDiscoveredTests = false }
+
+java {
+	// Loom will automatically attach sourcesJar to a RemapSourcesJar task and to the "build" task
+	// if it is present.
+	// If you remove this line, sources will not be generated.
+	withSourcesJar()
+
+	sourceCompatibility = JavaVersion.VERSION_25
+	targetCompatibility = JavaVersion.VERSION_25
+}
+
+base {
+	archivesName = 'mypets'
+}
+
+// Release jar: mypets-<version>-fabric-26.4.jar (26.x is unobfuscated, no remap step).
+
+
+jar {
+	archiveClassifier = 'fabric-26.4'
+	def projectName = project.name
+	inputs.property "projectName", projectName
+
+	from("LICENSE") {
+		rename { "${it}_$projectName"}
+	}
+}
+
+// configure the maven publication
+publishing {
+	publications {
+		create("mavenJava", MavenPublication) {
+			from components.java
+		}
+	}
+
+	// See https://docs.gradle.org/current/userguide/publishing_maven.html for information on how to set up publishing.
+	repositories {
+		// Add repositories to publish to here.
+		// Notice: This block does NOT have the same function as the block in the top level.
+		// The repositories here will be used for publishing your artifact, not for
+		// retrieving dependencies.
+	}
+}
+
+tasks.named('runReleaseSmoke', JavaExec) { javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(25) } }
+
+tasks.named('compileJava', JavaCompile) { options.compilerArgs += ['-Xmaxerrs', '5000'] }
+tasks.named('compileGameTestJava', JavaCompile) { options.compilerArgs += ['-Xmaxerrs', '5000'] }
+tasks.named('compileTestJava', JavaCompile) { options.compilerArgs += ['-Xmaxerrs', '5000'] }
+
+
+// 26.4 port: only the default fabric-gametest suite (fabric.mod.json entrypoints and their helpers) is ported.
+// These optional -PgameTestSuite classes still use the 1.20.1 API and are kept for later porting.
+// 1.20.11: every optional suite is now ported to the 26.4 API; nothing is excluded.
+

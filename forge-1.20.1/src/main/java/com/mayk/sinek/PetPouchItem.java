@@ -1,0 +1,112 @@
+package com.mayk.sinek;
+
+import java.util.List;
+import java.util.UUID;
+import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.level.Level;
+import net.minecraft.network.chat.Component;
+
+public final class PetPouchItem extends Item {
+    public PetPouchItem(Properties properties) {super(properties);}
+    @Override public boolean isFireResistant() {return true;}
+    static UUID bagId(ItemStack stack) {
+        CompoundTag tag=stack.getOrCreateTag();
+        if(!tag.hasUUID("Bag")) tag.putUUID("Bag",UUID.randomUUID());
+        return tag.getUUID("Bag");
+    }
+    static InteractionResult capture(PetEntity pet, Player player, ItemStack stack) {
+        if(!(player instanceof ServerPlayer owner)) return InteractionResult.SUCCESS;
+        if(pet.isTame() && !pet.ownedBy(owner)) {WorkFeedback.error(owner,PetText.message("feedback.pet.baska_oyuncunun_petini_keseye_alamazsin"));return InteractionResult.CONSUME;}
+        if(!pet.isAlive() || pet.isPassenger() || pet.isVehicle()) {WorkFeedback.error(owner,PetText.message("feedback.pet.pet_su_an_keseye_alinamiyor"));return InteractionResult.CONSUME;}
+        var ledger=PetPouchData.get(owner.server);
+        UUID bag=bagId(stack);
+        if(ledger.pets(bag).size()>=4) {WorkFeedback.error(owner,"Pet kesesi dolu: 4/4");return InteractionResult.CONSUME;}
+        PetWork.cancelAnimations(pet);FoodSupply.cancel(pet);pet.getNavigation().stop();
+        CompoundTag entity=new CompoundTag();
+        if(!pet.save(entity)) return InteractionResult.CONSUME;
+        entity.remove("Leash");
+        CompoundTag row=new CompoundTag();row.put("Entity",entity);
+        row.putString("Dimension",pet.level().dimension().location().toString());
+        long now=pet.level().getGameTime();row.putLong("CapturedAt",now);
+        row.putLong("MiningElapsed",pet.miningWorkStarted()<=0 ? 0 : Math.max(0,(pet.miningClockActive() ? now : pet.miningLastWorkTick())-pet.miningWorkStarted()));
+        row.putLong("AlchemyDelay",Math.max(0,pet.alchemyNextTick()-now));
+        row.putString("Name",PetText.petName(pet));row.putString("Kind",pet.kind().id);
+        if(!ledger.add(bag,row)) {WorkFeedback.error(owner,PetText.message("feedback.pet.pet_zaten_kesede_kayitli"));return InteractionResult.CONSUME;}
+        if(pet.isLeashed()) pet.dropLeash(true,true);
+        pet.discard();
+        syncSummary(stack,owner.server);
+        WorkFeedback.success(owner,PetText.message("feedback.pet.keseye_alindi_4", PetText.text(row.getString("Name")), ledger.pets(bag).size()));
+        return InteractionResult.CONSUME;
+    }
+    static boolean release(ServerPlayer player, ItemStack stack, UUID id, BlockPos target) {
+        if(!stack.is(Sinek.PET_POUCH)) return false;
+        UUID bag=bagId(stack); var ledger=PetPouchData.get(player.server);
+        CompoundTag row=ledger.pets(bag).stream().filter(p->p.getCompound("Entity").getUUID("UUID").equals(id)).findFirst().orElse(null);
+        if(row==null) {WorkFeedback.error(player,PetText.message("feedback.pet.secili_pet_artik_kesede_degil"));return false;}
+        CompoundTag saved=row.getCompound("Entity");
+        if(saved.hasUUID("Owner") && !saved.getUUID("Owner").equals(player.getUUID())) {WorkFeedback.error(player,PetText.message("feedback.pet.bu_pet_baska_oyuncuya_ait"));return false;}
+        if(PetRosterData.findLoaded(player.server,id)!=null) {WorkFeedback.error(player,PetText.message("feedback.pet.bu_pet_zaten_dunyada"));return false;}
+        ServerLevel level=player.serverLevel();
+        if(!level.hasChunkAt(target) || player.distanceToSqr(target.getX()+.5,target.getY()+.5,target.getZ()+.5)>64) return false;
+        Entity restored=EntityTypeLoader.load(saved,level);
+        if(!(restored instanceof PetEntity pet)) {WorkFeedback.error(player,PetText.message("feedback.pet.pet_kaydi_yuklenemedi"));return false;}
+        pet.setPos(target.getX()+.5,target.getY()+.15,target.getZ()+.5);pet.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
+        pet.setPersistenceRequired();
+        if(!PetSpawning.safeBody(level,pet.getBoundingBox()) || !level.noCollision(pet,pet.getBoundingBox())) {
+            WorkFeedback.error(player,PetText.message("feedback.pet.peti_cikarmak_icin_kuru_guvenli_bir_bosluk"));return false;
+        }
+        boolean reset=PetTransportRules.distant(saved,row.getString("Dimension"),level.dimension().location().toString(),target);
+        // Add first: a rejected entity insertion cannot consume the only stored copy or its links.
+        if(!level.addFreshEntity(pet)) {WorkFeedback.error(player,PetText.message("feedback.pet.pet_bu_konuma_cikarilamadi"));return false;}
+        if(reset) pet.clearTransportAssignments();
+        else pet.resumeTransportTimers(row.getLong("CapturedAt"),row.getLong("MiningElapsed"),row.getLong("AlchemyDelay"));
+        ledger.remove(bag,id);
+        if(pet.isTame()) PetRosterData.get(player.server).track(pet);
+        syncSummary(stack,player.server);stack.getOrCreateTag().remove("SelectedPet");
+        WorkFeedback.success(player,PetText.message("feedback.pet.cikarildi", PetText.text(row.getString("Name")), ((reset ? PetText.message("feedback.pet.uzak_konum_alan_ve_sandiklari_tekrar_ata") : net.minecraft.network.chat.Component.literal("")))));
+        return true;
+    }
+    // Keep entity loading in one place and reject non-pet NBT from old/corrupt records.
+    private static final class EntityTypeLoader {
+        static Entity load(CompoundTag tag,ServerLevel level) {
+            return net.minecraft.world.entity.EntityType.loadEntityRecursive(tag.copy(),level,entity->entity);
+        }
+    }
+    static void syncSummary(ItemStack stack,net.minecraft.server.MinecraftServer server) {
+        var pets=PetPouchData.get(server).pets(bagId(stack));
+        stack.getOrCreateTag().putInt("Count",pets.size());
+    }
+    @Override public void inventoryTick(ItemStack stack,Level level,Entity holder,int slot,boolean selected) {
+        if(level instanceof ServerLevel server && holder.tickCount%40==0) syncSummary(stack,server.getServer());
+    }
+    @Override public InteractionResultHolder<ItemStack> use(Level level,Player player,InteractionHand hand) {
+        if(player instanceof ServerPlayer owner) PetPouchPackets.open(owner,hand);
+        return InteractionResultHolder.sidedSuccess(player.getItemInHand(hand),level.isClientSide);
+    }
+    @Override public InteractionResult useOn(UseOnContext context) {
+        if(context.getLevel().isClientSide) return InteractionResult.SUCCESS;
+        if(context.getPlayer() instanceof ServerPlayer owner) {
+            CompoundTag tag=context.getItemInHand().getOrCreateTag();
+            if(!tag.hasUUID("SelectedPet")) PetPouchPackets.open(owner,context.getHand());
+            else release(owner,context.getItemInHand(),tag.getUUID("SelectedPet"),context.getClickedPos().relative(context.getClickedFace()));
+        }
+        return InteractionResult.CONSUME;
+    }
+    @Override public void appendHoverText(ItemStack stack,Level level,List<Component> lines,TooltipFlag flag) {
+        lines.add(PetText.message("ui.pet.petler_sayac", stack.hasTag()?stack.getTag().getInt("Count"):0));
+        lines.add(PetText.message("text.pet.pete_sag_tik_icine_al_keseye_sag"));
+        lines.add(PetText.message("text.pet.sectikten_sonra_bir_bloga_sag_tik_cikar"));
+    }
+}

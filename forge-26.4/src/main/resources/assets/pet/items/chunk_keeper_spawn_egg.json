@@ -1,0 +1,6 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "pet:item/chunk_keeper_spawn_egg"
+  }
+}

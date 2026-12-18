@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "id": "pet",
+  "version": "${version}",
+  "name": "MyPets",
+  "description": "Tameable flying helper pets for survival automation: farmer, woodcutter, miner, caretaker, courier, alchemist, builder, blueprint, chunk keeper and energy companions.",
+  "authors": [
+    "ano3457"
+  ],
+  "contact": {
+    "homepage": "https://www.curseforge.com/minecraft/mc-mods/mypets",
+    "issues": "https://www.curseforge.com/minecraft/mc-mods/mypets/comments"
+  },
+  "license": "MIT",
+  "icon": "assets/pet/icon.png",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "com.mayk.sinek.Sinek"
+    ],
+    "client": [
+      "com.mayk.sinek.SinekClient"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=0.19.5",
+    "minecraft": "1.21.1",
+    "java": ">=21",
+    "fabric-api": "*",
+    "team_reborn_energy": ">=4.1.0"
+  },
+  "mixins": [
+    "sinek.mixins.json"
+  ]
+}

@@ -1,0 +1,6 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "pet:item/energy_pet_spawn_egg"
+  }
+}

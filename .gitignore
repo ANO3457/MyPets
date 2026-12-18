@@ -1,0 +1,49 @@
+# --- Build output / Gradle caches ---
+.gradle/
+build/
+out/
+bin/
+**/build/
+**/.gradle/
+
+# --- Run / test worlds / logs ---
+run/
+runs/
+logs/
+crash-reports/
+saves/
+world/
+gametest-world*/
+*.log
+*.log.gz
+screenshots/
+
+# --- Large unrelated data (data/raw, data/processed: not mod source) ---
+data/
+
+# --- Built jars and archives (release jars go to GitHub Releases, not git) ---
+*.jar
+!**/gradle/wrapper/gradle-wrapper.jar
+*.zip
+
+# --- Local/IDE files ---
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+.classpath
+.project
+.settings/
+local.properties
+.env
+.DS_Store
+Thumbs.db
+
+# --- Minecraft runtime files that may contain usernames/UUIDs ---
+usercache.json
+usernamecache.json
+ops.json
+whitelist.json
+banned-*.json
+options.txt

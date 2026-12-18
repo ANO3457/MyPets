@@ -1,0 +1,14 @@
+{
+  "required": true,
+  "package": "com.mayk.sinek.mixin",
+  "compatibilityLevel": "JAVA_17",
+  "mixins": [
+    "CourierChestRemovalMixin"
+  ],
+  "client": [
+    "RosterKeyPriorityMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

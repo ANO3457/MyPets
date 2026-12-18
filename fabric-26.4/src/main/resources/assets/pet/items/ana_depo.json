@@ -1,0 +1,10 @@
+{
+  "model": {
+    "type": "minecraft:special",
+    "base": "pet:item/ana_depo",
+    "model": {
+      "type": "pet:work_chest",
+      "role": "ana_depo"
+    }
+  }
+}

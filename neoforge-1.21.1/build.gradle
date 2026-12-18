@@ -1,0 +1,64 @@
+plugins {
+    id 'java'
+    id 'net.neoforged.moddev' version '2.0.148'
+}
+
+group = 'com.mayk.sinek'
+version = mod_version
+base.archivesName = 'mypets'
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+
+sourceSets {
+    gameTest {
+        java.include '**/RiftfruitGameTests.java', '**/MinerReturnGameTests.java', '**/StoneWandGameTests.java', '**/CaretakerBreedingGameTests.java'
+        compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
+        runtimeClasspath += sourceSets.main.output + sourceSets.main.runtimeClasspath
+    }
+}
+
+neoForge {
+    version = '21.1.267'
+    addModdingDependenciesTo sourceSets.test
+    runs {
+        client { client() }
+        server { server(); programArgument '--nogui' }
+        riftfruitTests {
+            type = 'gameTestServer'
+            sourceSet = sourceSets.gameTest
+            gameDirectory = project.file('build/riftfruit-test-world')
+            systemProperty 'neoforge.enabledGameTestNamespaces', 'pet'
+        }
+        releaseSmoke {
+            server()
+            gameDirectory = project.file('build/release-smoke')
+            programArgument '--nogui'
+            jvmArgument '-Xmx2G'
+        }
+    }
+    mods {
+        pet {
+            sourceSet sourceSets.main
+            sourceSet sourceSets.gameTest
+        }
+    }
+}
+
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
+
+tasks.register('validatePetJobs', JavaExec) {
+    dependsOn testClasses
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'com.mayk.sinek.PetJobRegression'
+    javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(21) }
+}
+check.dependsOn validatePetJobs
+
+tasks.named('test', Test).configure { failOnNoDiscoveredTests = false }
+
+tasks.named('jar', Jar).configure { from('LICENSE'); archiveClassifier = 'neoforge-1.21.1' }
+
+tasks.named('processResources', ProcessResources).configure {
+    var replaceProperties = [mod_version: mod_version]
+    inputs.properties replaceProperties
+    filesMatching('META-INF/neoforge.mods.toml') { expand replaceProperties }
+}

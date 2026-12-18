@@ -1,0 +1,16 @@
+{
+  "required": true,
+  "package": "com.mayk.sinek.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "CourierChestRemovalMixin",
+    "StemBlockAccess",
+    "LootResourcesMixin"
+  ],
+  "client": [
+    "RosterKeyPriorityMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

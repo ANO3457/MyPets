@@ -1,0 +1,211 @@
+package com.mayk.sinek;
+
+import java.util.EnumMap;
+import java.util.Map;
+import java.util.ArrayList;
+import java.util.Iterator;
+import java.util.List;
+import java.util.UUID;
+import net.fabricmc.api.ModInitializer;
+import net.fabricmc.fabric.api.event.player.UseBlockCallback;
+import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry;
+import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
+import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.item.CreativeModeTabs;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.SpawnEggItem;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.entity.EntityDimensions;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.block.CropBlock;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.item.Items;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+public class Sinek implements ModInitializer {
+	public static final String MOD_ID = "pet";
+	public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
+	public static NeuralGraph NEURAL_GRAPH;
+	public static final Map<PetKind, EntityType<PetEntity>> PET_TYPES = new EnumMap<>(PetKind.class);
+	public static final Map<PetKind, Item> PET_EGGS = new EnumMap<>(PetKind.class);
+	public static final Map<ChestRole, WorkChestBlock> WORK_CHESTS = new EnumMap<>(ChestRole.class);
+	public static final BlockEntityType<WorkChestBlockEntity> WORK_CHEST_ENTITY;
+    public static final FridgeBlock FRIDGE=PetRegistry.block("buzdolabi",FridgeBlock::new,
+        BlockBehaviour.Properties.ofFullCopy(Blocks.IRON_BLOCK).strength(2F,6F).noOcclusion());
+    public static final Item FRIDGE_ITEM=PetRegistry.blockItem("buzdolabi",FRIDGE);
+    public static final BlockEntityType<FridgeBlockEntity> FRIDGE_ENTITY=Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE,id("buzdolabi_entity"),
+        FabricBlockEntityTypeBuilder.create(FridgeBlockEntity::new,FRIDGE).build());
+	public static final net.minecraft.world.inventory.MenuType<DepotMenu> DEPOT_MENU = Registry.register(
+		BuiltInRegistries.MENU, id("ana_depo_menu"), new net.minecraft.world.inventory.MenuType<>(
+			DepotMenu::new, net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
+    public static final net.minecraft.world.inventory.MenuType<FoodBasketMenu> FOOD_BASKET_MENU=Registry.register(
+        BuiltInRegistries.MENU,id("yemek_sepeti_menu"),new net.minecraft.world.inventory.MenuType<>(FoodBasketMenu::new,net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
+	private static final List<BoneMealWatch> BONE_MEAL_WATCHES = new ArrayList<>();
+	private record BoneMealWatch(ServerLevel level, UUID player, BlockPos pos, int age) { }
+
+	// 32 blocks = 2 chunks, the same tracking range as trackRangeBlocks(32) before.
+	public static final EntityType<SinekEntity> SINEK_ENTITY = PetRegistry.entity("sinek",
+		EntityType.Builder.of(SinekEntity::new, MobCategory.AMBIENT).sized(0.35f, 0.3f).clientTrackingRange(2));
+	public static final Item SINEK_EGG = PetRegistry.item("fly_spawn_egg", SpawnEggItem::new,
+		new net.minecraft.world.item.Item.Properties().spawns(SINEK_ENTITY));
+	public static final Item SINIR_HARITASI = PetRegistry.item("sinir_haritasi", SinirHaritasiItem::new,
+		new net.minecraft.world.item.Item.Properties().stacksTo(1));
+	public static final Item PET_MEMORY = PetRegistry.item("hafiza", PetMemoryItem::new,
+		new net.minecraft.world.item.Item.Properties().fireResistant().stacksTo(1));
+	public static final Item COPY_WAND=PetRegistry.item("kopya_asasi",CopyWandItem::new,new net.minecraft.world.item.Item.Properties().stacksTo(1));
+    public static final Item BLUEPRINT=PetRegistry.item("yapi_semasi",BlueprintItem::new,new net.minecraft.world.item.Item.Properties().stacksTo(1));
+    public static final net.minecraft.world.inventory.MenuType<BlueprintCopyMenu> BLUEPRINT_COPY_MENU=Registry.register(BuiltInRegistries.MENU,id("blueprint_copy"),new net.minecraft.world.inventory.MenuType<>(BlueprintCopyMenu::new,net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
+    public static final Item BUILDER_WAND = PetRegistry.item("insaatci_asasi",BuilderWandItem::new,new net.minecraft.world.item.Item.Properties().stacksTo(1));
+	public static final Item PET_WAND = PetRegistry.item("alan_araci", PetWandItem::new, new net.minecraft.world.item.Item.Properties().stacksTo(1));
+	public static final Item FOOD_WAND = PetRegistry.item("yemek_cubugu", FoodWandItem::new, new net.minecraft.world.item.Item.Properties().stacksTo(1));
+	public static final Item COURIER_WAND = PetRegistry.item("kargocu_asasi", CourierWandItem::new, new net.minecraft.world.item.Item.Properties().stacksTo(1));
+	public static final Item KEEPER_WAND = PetRegistry.item("bekci_asasi", KeeperWandItem::new, new net.minecraft.world.item.Item.Properties().stacksTo(1));
+	public static final Item PET_POUCH = PetRegistry.item("pet_kesesi", PetPouchItem::new,
+		new net.minecraft.world.item.Item.Properties().fireResistant().stacksTo(1));
+
+    public static final Item CONCENTRATED_XP_BOTTLE = PetRegistry.item("yogun_xp_sisesi", ConcentratedExperienceBottleItem::new,
+        new net.minecraft.world.item.Item.Properties());
+
+	static {
+		for (ChestRole role : ChestRole.values()) {
+			WorkChestBlock block = PetRegistry.block(role.id, properties -> new WorkChestBlock(role, properties),
+				BlockBehaviour.Properties.ofFullCopy(Blocks.CHEST).noOcclusion().strength(2.5F));
+			WORK_CHESTS.put(role, block);
+			PetRegistry.blockItem(role.id, block);
+		}
+		WORK_CHEST_ENTITY = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, id("gorev_sandigi_entity"),
+			FabricBlockEntityTypeBuilder.create(WorkChestBlockEntity::new,
+				WORK_CHESTS.values().toArray(new Block[0])).build());
+		for (PetKind kind : PetKind.values()) {
+			// Cow tracking range (10 chunks), as before.
+			EntityType<PetEntity> type = PetRegistry.entity(kind.id,
+				EntityType.Builder.<PetEntity>of((entityType, level) -> new PetEntity(entityType, level, kind), MobCategory.CREATURE)
+					.sized(kind == PetKind.MINER ? 0.42F : 0.65F, kind == PetKind.MINER ? 0.42F : 0.65F)
+					.clientTrackingRange(10));
+			PET_TYPES.put(kind, type);
+			PET_EGGS.put(kind, PetRegistry.item(kind.id + "_spawn_egg", SpawnEggItem::new,
+				new net.minecraft.world.item.Item.Properties().spawns(type)));
+		}
+	}
+
+	@Override
+	public void onInitialize() {
+		PetTickets.init();
+		EnergySystem.register();
+        Registry.register(BuiltInRegistries.CREATIVE_MODE_TAB,id("mypets"),net.fabricmc.fabric.api.creativetab.v1.FabricCreativeModeTab.builder()
+            .title(net.minecraft.network.chat.Component.literal("MyPets"))
+            .icon(()->new net.minecraft.world.item.ItemStack(PET_EGGS.get(PetKind.BUILDER)))
+            .displayItems((parameters,entries)->{
+                entries.accept(SINEK_EGG);PET_EGGS.values().forEach(entries::accept);
+                for(Item tool:new Item[]{PET_WAND,BUILDER_WAND,COPY_WAND,BLUEPRINT,FOOD_WAND,COURIER_WAND,KEEPER_WAND,PET_POUCH,CONCENTRATED_XP_BOTTLE,PET_MEMORY,SINIR_HARITASI,FRIDGE_ITEM,EnergySystem.STATION_ITEM,EnergySystem.CABLE_ITEM}) entries.accept(tool);
+                WORK_CHESTS.values().forEach(entries::accept);
+            }).build());
+		NEURAL_GRAPH = NeuralGraph.load();
+		FabricDefaultAttributeRegistry.register(SINEK_ENTITY, SinekEntity.createAttributes());
+		for (EntityType<PetEntity> type : PET_TYPES.values()) {
+			FabricDefaultAttributeRegistry.register(type, PetEntity.createAttributes());
+		}
+		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.SPAWN_EGGS).register(entries -> entries.accept(SINEK_EGG));
+		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.SPAWN_EGGS).register(entries -> PET_EGGS.values().forEach(entries::accept));
+		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.TOOLS_AND_UTILITIES).register(entries -> entries.accept(SINIR_HARITASI));
+		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.TOOLS_AND_UTILITIES).register(entries -> {
+			entries.accept(PET_MEMORY);
+			entries.accept(PET_WAND);
+            entries.accept(BUILDER_WAND);entries.accept(COPY_WAND);entries.accept(BLUEPRINT);
+			entries.accept(FOOD_WAND);
+			entries.accept(COURIER_WAND);
+            entries.accept(KEEPER_WAND);
+			entries.accept(PET_POUCH);
+            entries.accept(CONCENTRATED_XP_BOTTLE);
+			entries.accept(WORK_CHESTS.get(ChestRole.FOOD));
+            entries.accept(FRIDGE_ITEM);
+            entries.accept(EnergySystem.STATION_ITEM);
+            entries.accept(EnergySystem.CABLE_ITEM);
+		});
+		PetPayloads.registerClientbound();
+		CopierPackets.register();
+        PetPackets.register();
+		PetRosterPackets.register();
+		PetPouchPackets.register();
+        ChestSortPackets.register();
+		PetSpawning.register();
+        net.fabricmc.fabric.api.event.lifecycle.v1.ServerChunkEvents.CHUNK_LOAD.register((level,chunk,isNew)->PetSpawning.loadedChunk(level,chunk.getPos()));
+		PetEggLoot.register();
+        net.fabricmc.fabric.api.transfer.v1.item.ItemStorage.SIDED.registerForBlockEntity((fridge,side)-> {
+            var storage=fridge.getLevel()==null?fridge:FridgeBlock.inventory(fridge.getLevel(),fridge.getBlockPos());
+            return storage==null?null:net.fabricmc.fabric.api.transfer.v1.item.ContainerStorage.of(storage,side);
+        },FRIDGE_ENTITY);
+        net.fabricmc.fabric.api.transfer.v1.item.ItemStorage.SIDED.registerForBlockEntity((chest, side) -> {
+            if (chest.getLevel() instanceof ServerLevel level) {
+                var inventory = WorkChestAccess.at(level, chest.getBlockPos());
+                return inventory == null ? null : net.fabricmc.fabric.api.transfer.v1.item.ContainerStorage.of(inventory, side);
+            }
+            return net.fabricmc.fabric.api.transfer.v1.item.ContainerStorage.of(chest, side);
+        }, WORK_CHEST_ENTITY);
+        PlayerBlockBreakEvents.AFTER.register((world, player, pos, state, blockEntity) -> {
+            if (world instanceof ServerLevel serverLevel)
+                ChestLifecycle.removed(serverLevel, pos, state);
+		});
+		UseBlockCallback.EVENT.register(PetWandItem::interact);
+        UseBlockCallback.EVENT.register(BuilderWandItem::interact);
+        UseBlockCallback.EVENT.register(CopyWandItem::interact);
+		UseBlockCallback.EVENT.register((player, world, hand, hit) -> {
+			if (!world.isClientSide() && hand == InteractionHand.MAIN_HAND
+				&& player.getItemInHand(hand).is(Items.BONE_MEAL)) {
+				BlockState state = world.getBlockState(hit.getBlockPos());
+				if (world instanceof ServerLevel serverLevel
+					&& state.getBlock() instanceof CropBlock crop && !crop.isMaxAge(state)) {
+					BONE_MEAL_WATCHES.add(new BoneMealWatch(serverLevel, player.getUUID(),
+						hit.getBlockPos().immutable(), crop.getAge(state)));
+				}
+			}
+			return InteractionResult.PASS;
+		});
+        ServerTickEvents.END_LEVEL_TICK.register(level -> {
+            PetWorkChunks.tick(level);
+            PetSpawning.tick(level);
+            if (level.getGameTime() % 20L == 0L) {
+                ChestLifecycle.restorePending(level);
+                PetRosterData.get(level.getServer()).pruneSources(level);
+            }
+			Iterator<BoneMealWatch> iterator = BONE_MEAL_WATCHES.iterator();
+			while (iterator.hasNext()) {
+				BoneMealWatch watch = iterator.next();
+				if (watch.level() != level) continue;
+				iterator.remove();
+				BlockState grown = level.getBlockState(watch.pos());
+				if (!(grown.getBlock() instanceof CropBlock crop) || crop.getAge(grown) <= watch.age()) continue;
+				Player player = level.getPlayerByUUID(watch.player());
+				if (player == null) continue;
+				for (PetEntity pet : level.getEntitiesOfClass(PetEntity.class,
+					new AABB(watch.pos()).inflate(8),
+					p -> p.kind() == PetKind.FARMER && p.ownedBy(player)
+						&& PetWork.inFarmArea(p, watch.pos()) && p.hasLineOfSight(player))) {
+					pet.sawBoneMeal();
+				}
+			}
+		});
+		LOGGER.info("Meyve sinegi, dokuz pet ve sinir haritasi yuklendi.");
+	}
+
+	public static Identifier id(String path) {
+		return Identifier.fromNamespaceAndPath(MOD_ID, path);
+	}
+}

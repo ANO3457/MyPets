@@ -1,0 +1,61 @@
+plugins {
+    id 'java'
+    id 'net.minecraftforge.gradle' version '[7.0.3,8)'
+}
+group = 'com.mayk.sinek'
+version = mod_version
+base.archivesName = 'mypets'
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+
+if (providers.gradleProperty('withGameTests').isPresent()) {
+    sourceSets.main.java.srcDir 'src/gameTest/java'
+    sourceSets.main.resources.srcDir 'src/gameTest/resources'
+}
+
+minecraft {
+    mappings channel: 'official', version: '1.21.1'
+    runs {
+        configureEach {
+            workingDir = layout.buildDirectory.dir('dev-run')
+            mods { register('pet') { source(sourceSets.main) } }
+            systemProperty 'forge.enabledGameTestNamespaces', providers.gradleProperty('gameTestNamespace').getOrElse('pet')
+            args '--mixin.config', 'sinek.mixins.json'
+        }
+        register('client') {
+            workingDir = layout.buildDirectory.dir('client-smoke')
+            def serverAddress = providers.gradleProperty('clientQuickPlay')
+            if (serverAddress.isPresent()) {
+                args '--quickPlayMultiplayer', serverAddress.get(), '--width', '854', '--height', '480'
+            }
+        }
+        register('server') {
+            workingDir = layout.buildDirectory.dir('server-smoke')
+            args '--nogui'
+        }
+        register('gameTestServer') {
+            workingDir = layout.buildDirectory.dir(providers.gradleProperty('gameTestRun').getOrElse('gametest-world'))
+            systemProperty 'mypets.projectDir', projectDir.absolutePath
+        }
+    }
+}
+repositories {
+    minecraft.mavenizer(it)
+    maven fg.forgeMaven
+    maven fg.minecraftLibsMaven
+    mavenCentral()
+}
+dependencies { implementation minecraft.dependency('net.minecraftforge:forge:1.21.1-52.1.20') }
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
+tasks.named('processResources', ProcessResources) {
+    dependsOn tasks.named('compileJava')
+    from(tasks.named('compileJava', JavaCompile).flatMap { it.destinationDirectory })
+    inputs.property('mod_version', mod_version)
+    filesMatching('META-INF/mods.toml') { expand mod_version: mod_version }
+}
+// Forge 52's classpath locator needs one directory containing both classes and metadata.
+sourceSets.main.output.classesDirs.setFrom([])
+tasks.named('jar', Jar) {
+    archiveClassifier = providers.gradleProperty('withGameTests').isPresent() ? 'forge-1.21.1-tests' : 'forge-1.21.1'
+    from('LICENSE')
+    manifest.attributes('MixinConfigs': 'sinek.mixins.json')
+}

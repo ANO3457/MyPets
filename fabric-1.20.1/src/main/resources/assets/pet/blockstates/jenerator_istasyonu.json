@@ -1,0 +1,352 @@
+{
+  "multipart": [
+    {
+      "when": {
+        "facing": "north"
+      },
+      "apply": {
+        "model": "pet:block/energy_station",
+        "y": 0,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "charge": "1|2|3"
+      },
+      "apply": {
+        "model": "pet:block/energy_charge_1",
+        "y": 0,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "charge": "2|3"
+      },
+      "apply": {
+        "model": "pet:block/energy_charge_2",
+        "y": 0,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "charge": "3"
+      },
+      "apply": {
+        "model": "pet:block/energy_charge_3",
+        "y": 0,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "active": "true"
+      },
+      "apply": {
+        "model": "pet:block/energy_active",
+        "y": 0,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "upgrade": "1"
+      },
+      "apply": {
+        "model": "pet:block/energy_upgrade_1",
+        "y": 0,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "upgrade": "2"
+      },
+      "apply": {
+        "model": "pet:block/energy_upgrade_2",
+        "y": 0,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "upgrade": "3"
+      },
+      "apply": {
+        "model": "pet:block/energy_upgrade_3",
+        "y": 0,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "facing": "east"
+      },
+      "apply": {
+        "model": "pet:block/energy_station",
+        "y": 90,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "charge": "1|2|3"
+      },
+      "apply": {
+        "model": "pet:block/energy_charge_1",
+        "y": 90,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "charge": "2|3"
+      },
+      "apply": {
+        "model": "pet:block/energy_charge_2",
+        "y": 90,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "charge": "3"
+      },
+      "apply": {
+        "model": "pet:block/energy_charge_3",
+        "y": 90,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "active": "true"
+      },
+      "apply": {
+        "model": "pet:block/energy_active",
+        "y": 90,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "upgrade": "1"
+      },
+      "apply": {
+        "model": "pet:block/energy_upgrade_1",
+        "y": 90,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "upgrade": "2"
+      },
+      "apply": {
+        "model": "pet:block/energy_upgrade_2",
+        "y": 90,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "upgrade": "3"
+      },
+      "apply": {
+        "model": "pet:block/energy_upgrade_3",
+        "y": 90,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "facing": "south"
+      },
+      "apply": {
+        "model": "pet:block/energy_station",
+        "y": 180,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "charge": "1|2|3"
+      },
+      "apply": {
+        "model": "pet:block/energy_charge_1",
+        "y": 180,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "charge": "2|3"
+      },
+      "apply": {
+        "model": "pet:block/energy_charge_2",
+        "y": 180,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "charge": "3"
+      },
+      "apply": {
+        "model": "pet:block/energy_charge_3",
+        "y": 180,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "active": "true"
+      },
+      "apply": {
+        "model": "pet:block/energy_active",
+        "y": 180,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "upgrade": "1"
+      },
+      "apply": {
+        "model": "pet:block/energy_upgrade_1",
+        "y": 180,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "upgrade": "2"
+      },
+      "apply": {
+        "model": "pet:block/energy_upgrade_2",
+        "y": 180,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "upgrade": "3"
+      },
+      "apply": {
+        "model": "pet:block/energy_upgrade_3",
+        "y": 180,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "facing": "west"
+      },
+      "apply": {
+        "model": "pet:block/energy_station",
+        "y": 270,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "charge": "1|2|3"
+      },
+      "apply": {
+        "model": "pet:block/energy_charge_1",
+        "y": 270,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "charge": "2|3"
+      },
+      "apply": {
+        "model": "pet:block/energy_charge_2",
+        "y": 270,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "charge": "3"
+      },
+      "apply": {
+        "model": "pet:block/energy_charge_3",
+        "y": 270,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "active": "true"
+      },
+      "apply": {
+        "model": "pet:block/energy_active",
+        "y": 270,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "upgrade": "1"
+      },
+      "apply": {
+        "model": "pet:block/energy_upgrade_1",
+        "y": 270,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "upgrade": "2"
+      },
+      "apply": {
+        "model": "pet:block/energy_upgrade_2",
+        "y": 270,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "upgrade": "3"
+      },
+      "apply": {
+        "model": "pet:block/energy_upgrade_3",
+        "y": 270,
+        "uvlock": true
+      }
+    }
+  ]
+}

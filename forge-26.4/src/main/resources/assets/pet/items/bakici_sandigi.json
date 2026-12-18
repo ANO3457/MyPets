@@ -1,0 +1,10 @@
+{
+  "model": {
+    "type": "minecraft:special",
+    "base": "pet:item/bakici_sandigi",
+    "model": {
+      "type": "pet:work_chest",
+      "role": "bakici_sandigi"
+    }
+  }
+}
